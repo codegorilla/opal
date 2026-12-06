@@ -75,6 +75,8 @@ public class Translator {
     var pass5 = new Pass5(root, sourceLines);
     pass5.process();
 
+    System.exit(0);
+
     var pass10 = new Pass10(root);
     pass10.process();
 

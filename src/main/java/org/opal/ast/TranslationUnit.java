@@ -5,9 +5,27 @@ import org.opal.Visitor;
 import org.opal.ast.declaration.*;
 import org.opal.symbol.Scope;
 
+import java.util.LinkedList;
+
 public class TranslationUnit extends AstNode {
 
   // CHILD NODE FIELDS
+
+  // New
+  private LinkedList<Declaration> declarations = new LinkedList<>();
+
+  public void addDeclaration (Declaration declaration) {
+    declarations.add(declaration);
+  }
+
+  public Declaration getDeclaration (int index) {
+    return declarations.get(index);
+  }
+
+  public Iterable<Declaration> getDeclarations () {
+    return declarations;
+  }
+
 
   private PackageDeclaration packageDeclaration = null;
   private ImportDeclarations importDeclarations = null;

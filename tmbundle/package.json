@@ -1,0 +1,8 @@
+{
+  "name": "opal",
+  "contributes": {
+    "languages": [{ "id": "opal", "extensions": [".opc"] }],
+    "grammars": [{ "language": "opal", "scopeName": "source.opal",
+      "path": "./syntaxes/tmLanguage.json" }]
+  }
+}

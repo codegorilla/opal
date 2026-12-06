@@ -434,13 +434,22 @@ public class Parser {
 
   // Need to loop for global declarations
 
+  // New work: Allow all global declarations but use stages to identify out of order constructs.
+  // TranslationUnit needs to specifically only allow declarations.
+
+  // Stage is used to perform order checking. We'll worry about this later.
+  private int stage = 0;
+
   private AstNode translationUnit () {
     var n = new TranslationUnit();
-    if (kind == PACKAGE)
-      n.setPackageDeclaration(packageDeclaration());
-    n.setImportDeclarations(importDeclarations());
-    n.setUseDeclarations(useDeclarations());
-    n.setOtherDeclarations(otherDeclarations());
+    while (kind == PACKAGE || kind == IMPORT || kind == USE || kind == CLASS) {
+      n.addDeclaration(globalDeclaration());
+    }
+//    if (kind == PACKAGE)
+//      n.setPackageDeclaration(packageDeclaration());
+//    n.setImportDeclarations(importDeclarations());
+//    n.setUseDeclarations(useDeclarations());
+//    n.setOtherDeclarations(otherDeclarations());
     return n;
   }
 
@@ -466,6 +475,8 @@ public class Parser {
       n = packageDeclaration();
     else if (kind == IMPORT)
       n = importDeclaration();
+    else if (kind == USE)
+      n = useDeclaration();
     return n;
   }
 

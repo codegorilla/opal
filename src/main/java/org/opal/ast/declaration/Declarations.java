@@ -9,6 +9,7 @@ import org.stringtemplate.v4.ST;
 import java.util.LinkedList;
 
 // DEPRECATED
+// New: Maybe not deprecated
 
 public class Declarations extends AstNode {
 

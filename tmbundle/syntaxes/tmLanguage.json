@@ -1,0 +1,10 @@
+{
+  "scopeName": "source.opal",
+  "patterns": [
+    { "name": "comment.line.double-slash", "match": "//.*$" },
+    { "name": "string.quoted.double", "begin": "\"", "end": "\"",
+      "patterns": [{ "name": "constant.character.escape", "match": "\\\\." }] },
+    { "name": "keyword.control", "match": "\\b(def|if|import|else|while|package|return|use|fn)\\b" },
+    { "name": "constant.numeric", "match": "\\b\\d+(\\.\\d+)?\\b" }
+  ]
+}
