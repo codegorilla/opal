@@ -338,6 +338,9 @@ public class Parser {
   // printing an error message and triggering error recovery. This can only
   // fail if there is a bug in the compiler.
 
+  // I am not sure if I want to keep this or just use a "consume" method
+  // instead since we already know the token MUST be of an expected kind.
+
   private Token confirm (Token.Kind expectedKind) {
     if (lookahead.getKind() == expectedKind) {
       LOGGER.info("confirmed " + lookahead);
@@ -428,28 +431,10 @@ public class Parser {
   // In parsing theory lingo, the top-most production is known as the "start
   // symbol". Thus, the translation unit is our start symbol.
 
-  // Treat package declaration as optional and detect if missing during
-  // semantic analysis. This eases parser error recovery when using exception
-  // handling.
-
-  // Need to loop for global declarations
-
-  // New work: Allow all global declarations but use stages to identify out of order constructs.
-  // TranslationUnit needs to specifically only allow declarations.
-
-  // Stage is used to perform order checking. We'll worry about this later.
-  private int stage = 0;
-
   private AstNode translationUnit () {
     var n = new TranslationUnit();
-    while (kind == PACKAGE || kind == IMPORT || kind == USE || kind == CLASS) {
+    while (kind == PACKAGE || kind == IMPORT || kind == USE || kind == CLASS || kind == DEF || kind == VAR)
       n.addDeclaration(globalDeclaration());
-    }
-//    if (kind == PACKAGE)
-//      n.setPackageDeclaration(packageDeclaration());
-//    n.setImportDeclarations(importDeclarations());
-//    n.setUseDeclarations(useDeclarations());
-//    n.setOtherDeclarations(otherDeclarations());
     return n;
   }
 
@@ -467,17 +452,39 @@ public class Parser {
   // basically a direct 1:1 translation to a C++ module and namespace of the
   // same name.
 
-  // Loop inside globalDeclarations or just translationUnit?
+  // Loop inside globalDeclarations or just translationUnit? I think this will
+  // depend greatly on error recovery.
+
+  // Might need to have an ErrorDeclaration node
 
   private Declaration globalDeclaration () {
-    Declaration n = null;
-    if (kind == PACKAGE)
-      n = packageDeclaration();
-    else if (kind == IMPORT)
-      n = importDeclaration();
-    else if (kind == USE)
-      n = useDeclaration();
-    return n;
+    try {
+      Declaration n = null;
+      if (kind == PACKAGE)
+        n = packageDeclaration();
+      else if (kind == IMPORT)
+        n = importDeclaration();
+      else if (kind == USE)
+        n = useDeclaration();
+      return n;
+    } catch (RuntimeException except) {
+      while (true) {
+        System.out.println("LOOPING IN EXCEPTION HANDLER! " + lookahead);
+        if (kind == SEMICOLON) {
+          System.out.println("Re-synced on ';'");
+          consume();
+        }
+        else if (kind == PACKAGE || kind == IMPORT || kind == USE || kind == CLASS || kind == DEF || kind == VAR)
+          return globalDeclaration();
+        else if (kind == Token.Kind.EOF) {
+//          var n = new ErrorDeclaration();
+          var n = new Declaration(lookahead);
+          return n;
+        }
+        else
+          consume();
+      }
+    }
   }
 
   private PackageDeclaration packageDeclaration () {
@@ -489,7 +496,7 @@ public class Parser {
       return node;
     } catch (RuntimeException ex) {
       while (true) {
-        if (FirstSet.PACKAGE_DECLARATION.contains(kind)) {
+        if (kind == PACKAGE) {
           return packageDeclaration();
         } else if (FollowSet.PACKAGE_DECLARATION.contains(kind)) {
           node.setError();
@@ -512,19 +519,19 @@ public class Parser {
     return new PackageName(token);
   }
 
-  private ImportDeclarations importDeclarations () {
-    var n = new ImportDeclarations();
-    while (!FollowSet.IMPORT_DECLARATIONS.contains(kind)) {
-      if (kind == IMPORT)
-        n.addImportDeclaration(importDeclaration());
-      else {
-        panic("'import', 'use', or start of other declaration");
-        recover(union(FirstSet.IMPORT_DECLARATION, FollowSet.IMPORT_DECLARATIONS));
-        cleanup();
-      }
-    }
-    return n;
-  }
+//  private ImportDeclarations importDeclarations () {
+//    var n = new ImportDeclarations();
+//    while (!FollowSet.IMPORT_DECLARATIONS.contains(kind)) {
+//      if (kind == IMPORT)
+//        n.addImportDeclaration(importDeclaration());
+//      else {
+//        panic("'import', 'use', or start of other declaration");
+//        recover(union(FirstSet.IMPORT_DECLARATION, FollowSet.IMPORT_DECLARATIONS));
+//        cleanup();
+//      }
+//    }
+//    return n;
+//  }
 
   // We could implement this several ways. First, we could use a binary tree
   // with dots as internal nodes and names as leaf nodes. Second, we could
@@ -534,36 +541,72 @@ public class Parser {
   // easiest implementation and the others hold no advantages for our
   // particular use case.
 
+  // NEW
   private ImportDeclaration importDeclaration () {
     var token = confirm(IMPORT);
     var node = new ImportDeclaration(token);
-    try {
-      node.setQualifiedName(importQualifiedName());
-      if (kind != SEMICOLON) {
-        if (kind == AS)
-          node.setAsName(importAsClause());
-        else
-          panic(AS, SEMICOLON);
-      }
-      match(SEMICOLON);
-      return node;
-    } catch (Exception ex) {
-      while (true) {
-        if (FirstSet.IMPORT_DECLARATION.contains(kind)) {
-          return importDeclaration();
-        } else if (FollowSet.IMPORT_DECLARATION.contains(kind)) {
-          node.setError();
-          return node;
-        } else if (kind == SEMICOLON) {
-          consume();
-          node.setError();
-          return node;
-        } else {
-          consume();
-        }
-      }
-    }
+    node.setQualifiedName(importQualifiedName());
+    match(SEMICOLON);
+    return node;
+//    try {
+//      node.setQualifiedName(importQualifiedName());
+//      if (kind != SEMICOLON) {
+//        if (kind == AS)
+//          node.setAsName(importAsClause());
+//        else
+//          panic(AS, SEMICOLON);
+//      }
+//      match(SEMICOLON);
+//      return node;
+//    } catch (Exception ex) {
+//      while (true) {
+//        if (FirstSet.IMPORT_DECLARATION.contains(kind)) {
+//          return importDeclaration();
+//        } else if (FollowSet.IMPORT_DECLARATION.contains(kind)) {
+//          node.setError();
+//          return node;
+//        } else if (kind == SEMICOLON) {
+//          consume();
+//          node.setError();
+//          return node;
+//        } else {
+//          consume();
+//        }
+//      }
+//    }
   }
+
+  // OLD
+//  private ImportDeclaration importDeclaration () {
+//    var token = confirm(IMPORT);
+//    var node = new ImportDeclaration(token);
+//    try {
+//      node.setQualifiedName(importQualifiedName());
+//      if (kind != SEMICOLON) {
+//        if (kind == AS)
+//          node.setAsName(importAsClause());
+//        else
+//          panic(AS, SEMICOLON);
+//      }
+//      match(SEMICOLON);
+//      return node;
+//    } catch (Exception ex) {
+//      while (true) {
+//        if (FirstSet.IMPORT_DECLARATION.contains(kind)) {
+//          return importDeclaration();
+//        } else if (FollowSet.IMPORT_DECLARATION.contains(kind)) {
+//          node.setError();
+//          return node;
+//        } else if (kind == SEMICOLON) {
+//          consume();
+//          node.setError();
+//          return node;
+//        } else {
+//          consume();
+//        }
+//      }
+//    }
+//  }
 
   private ImportQualifiedName importQualifiedName () {
     var node = new ImportQualifiedName();
