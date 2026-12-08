@@ -230,18 +230,6 @@ public class Parser {
     Configurator.setRootLevel(level);
   }
 
-  // We might need multiple versions of check-in and check-out because the
-  // error messages may differ.
-
-  private void checkIn (EnumSet<Token.Kind> firstSet, EnumSet<Token.Kind> followSet, Token.Kind expectedKind) {
-    LOGGER.info("check-in started");
-    if (!firstSet.contains(kind)) {
-      panic(expectedKind);
-      recover(union(firstSet, followSet));
-    }
-    LOGGER.info("check-in complete");
-  }
-
   // Check-out only occurs if we are in error recovery mode (i.e. a panic
   // occurred).
 
@@ -433,7 +421,7 @@ public class Parser {
 
   private AstNode translationUnit () {
     var n = new TranslationUnit();
-    while (kind == PACKAGE || kind == IMPORT || kind == USE || kind == CLASS || kind == DEF || kind == VAR)
+    while (kind != Token.Kind.EOF)
       n.addDeclaration(globalDeclaration());
     return n;
   }
@@ -466,23 +454,37 @@ public class Parser {
         n = importDeclaration();
       else if (kind == USE)
         n = useDeclaration();
+      else {
+        System.out.println("GOT NOTHING! THIS IS AN ERROR!");
+        throw new RuntimeException();
+        // need to sync now
+        //n = new ErrorDeclaration(lookahead);
+      }
       return n;
     } catch (RuntimeException except) {
+      LOGGER.info("recovery started");
       while (true) {
-        System.out.println("LOOPING IN EXCEPTION HANDLER! " + lookahead);
         if (kind == SEMICOLON) {
-          System.out.println("Re-synced on ';'");
+          // Sync
+          LOGGER.info("skipped " + lookahead);
+          LOGGER.info("recovery complete");
+          var n = new ErrorDeclaration(lookahead);
           consume();
-        }
-        else if (kind == PACKAGE || kind == IMPORT || kind == USE || kind == CLASS || kind == DEF || kind == VAR)
-          return globalDeclaration();
-        else if (kind == Token.Kind.EOF) {
-//          var n = new ErrorDeclaration();
-          var n = new Declaration(lookahead);
           return n;
         }
-        else
+        else if (kind == PACKAGE || kind == IMPORT || kind == USE || kind == CLASS || kind == DEF || kind == VAR) {
+          // Retry
+          return globalDeclaration();
+        }
+        else if (kind == Token.Kind.EOF) {
+          // Hit end-of-file
+          return new ErrorDeclaration(lookahead);
+        }
+        else {
+          // Skip
+          LOGGER.info("skipped " + lookahead);
           consume();
+        }
       }
     }
   }

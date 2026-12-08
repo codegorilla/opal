@@ -2,10 +2,11 @@
 package main;
 
 import opal.lang.math;
-import + opal.lang.math1;
+//import opal.lang.math1;
 
-use opal.math.cos;
-use opal.math.{ cos, sin, tan };
++ use opal.math.cos;
+
+//use opal.math.{ cos, sin, tan };
 
 //+ + use opal.math.*;
 //use opal.math.{ Bessel, Jacobian };
