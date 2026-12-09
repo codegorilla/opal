@@ -447,21 +447,22 @@ public class Parser {
 
   private Declaration globalDeclaration () {
     try {
-      Declaration n = null;
       if (kind == PACKAGE)
-        n = packageDeclaration();
+        return packageDeclaration();
       else if (kind == IMPORT)
-        n = importDeclaration();
+        return importDeclaration();
       else if (kind == USE)
-        n = useDeclaration();
+        return useDeclaration();
       else {
-        System.out.println("GOT NOTHING! THIS IS AN ERROR!");
-        throw new RuntimeException();
-        // need to sync now
-        //n = new ErrorDeclaration(lookahead);
+        var foundString =
+                kind == Token.Kind.IDENTIFIER ? quote(lookahead.getLexeme()) : quote(reverseLookup.get(kind));
+        var message = "expected global declaration, but found " + foundString;
+        var error = new SyntaxError(sourceLines, message, lookahead);
+        System.out.println(error);
+        throw new RuntimeException("no viable alternative");
       }
-      return n;
     } catch (RuntimeException except) {
+      LOGGER.info(except.getMessage());
       LOGGER.info("recovery started");
       while (true) {
         if (kind == SEMICOLON) {
@@ -492,26 +493,9 @@ public class Parser {
   private PackageDeclaration packageDeclaration () {
     var token = confirm(PACKAGE);
     var node = new PackageDeclaration(token);
-    try {
-      node.setPackageName(packageName());
-      match(SEMICOLON);
-      return node;
-    } catch (RuntimeException ex) {
-      while (true) {
-        if (kind == PACKAGE) {
-          return packageDeclaration();
-        } else if (FollowSet.PACKAGE_DECLARATION.contains(kind)) {
-          node.setError();
-          return node;
-        } else if (kind == SEMICOLON) {
-          consume();
-          node.setError();
-          return node;
-        } else {
-          consume();
-        }
-      }
-    }
+    node.setPackageName(packageName());
+    match(SEMICOLON);
+    return node;
   }
 
   // To do: Support qualified names for packages
@@ -521,20 +505,6 @@ public class Parser {
     return new PackageName(token);
   }
 
-//  private ImportDeclarations importDeclarations () {
-//    var n = new ImportDeclarations();
-//    while (!FollowSet.IMPORT_DECLARATIONS.contains(kind)) {
-//      if (kind == IMPORT)
-//        n.addImportDeclaration(importDeclaration());
-//      else {
-//        panic("'import', 'use', or start of other declaration");
-//        recover(union(FirstSet.IMPORT_DECLARATION, FollowSet.IMPORT_DECLARATIONS));
-//        cleanup();
-//      }
-//    }
-//    return n;
-//  }
-
   // We could implement this several ways. First, we could use a binary tree
   // with dots as internal nodes and names as leaf nodes. Second, we could
   // simply have a chain of names, with each child names being under its
@@ -543,72 +513,13 @@ public class Parser {
   // easiest implementation and the others hold no advantages for our
   // particular use case.
 
-  // NEW
   private ImportDeclaration importDeclaration () {
     var token = confirm(IMPORT);
     var node = new ImportDeclaration(token);
     node.setQualifiedName(importQualifiedName());
     match(SEMICOLON);
     return node;
-//    try {
-//      node.setQualifiedName(importQualifiedName());
-//      if (kind != SEMICOLON) {
-//        if (kind == AS)
-//          node.setAsName(importAsClause());
-//        else
-//          panic(AS, SEMICOLON);
-//      }
-//      match(SEMICOLON);
-//      return node;
-//    } catch (Exception ex) {
-//      while (true) {
-//        if (FirstSet.IMPORT_DECLARATION.contains(kind)) {
-//          return importDeclaration();
-//        } else if (FollowSet.IMPORT_DECLARATION.contains(kind)) {
-//          node.setError();
-//          return node;
-//        } else if (kind == SEMICOLON) {
-//          consume();
-//          node.setError();
-//          return node;
-//        } else {
-//          consume();
-//        }
-//      }
-//    }
   }
-
-  // OLD
-//  private ImportDeclaration importDeclaration () {
-//    var token = confirm(IMPORT);
-//    var node = new ImportDeclaration(token);
-//    try {
-//      node.setQualifiedName(importQualifiedName());
-//      if (kind != SEMICOLON) {
-//        if (kind == AS)
-//          node.setAsName(importAsClause());
-//        else
-//          panic(AS, SEMICOLON);
-//      }
-//      match(SEMICOLON);
-//      return node;
-//    } catch (Exception ex) {
-//      while (true) {
-//        if (FirstSet.IMPORT_DECLARATION.contains(kind)) {
-//          return importDeclaration();
-//        } else if (FollowSet.IMPORT_DECLARATION.contains(kind)) {
-//          node.setError();
-//          return node;
-//        } else if (kind == SEMICOLON) {
-//          consume();
-//          node.setError();
-//          return node;
-//        } else {
-//          consume();
-//        }
-//      }
-//    }
-//  }
 
   private ImportQualifiedName importQualifiedName () {
     var node = new ImportQualifiedName();
