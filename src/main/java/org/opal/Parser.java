@@ -440,10 +440,10 @@ public class Parser {
   // symbol". Thus, the translation unit is our start symbol.
 
   private AstNode translationUnit () {
-    var n = new TranslationUnit();
+    var node = new TranslationUnit();
     while (kind != Token.Kind.EOF)
-      n.addDeclaration(globalDeclaration());
-    return n;
+      node.addDeclaration(globalDeclaration());
+    return node;
   }
 
   // DECLARATIONS *************************************************************
@@ -568,35 +568,16 @@ public class Parser {
     return new ImportAsName(token);
   }
 
-  private UseDeclarations useDeclarations () {
-    var n = new UseDeclarations();
-    while (!FollowSet.USE_DECLARATIONS.contains(kind)) {
-      if (kind == USE)
-        n.addUseDeclaration(useDeclaration());
-      else {
-        panic("'use' or start of other declaration");
-        recover(union(FirstSet.USE_DECLARATION, FollowSet.USE_DECLARATIONS));
-        cleanup();
-      }
-    }
-    return n;
-  }
-
-  // We don't need a check-in for useDeclaration because it is optional, so the
-  // check-in logic is in the caller. If we enter this production, then we
-  // already know that the current token is in the FIRST set.
-
   private UseDeclaration useDeclaration () {
     var token = confirm(USE);
     var node = new UseDeclaration(token);
     node.setQualifiedName(useQualifiedName());
     match(SEMICOLON);
-    checkOut(FollowSet.USE_DECLARATION, "'use' or start of other declaration");
     return node;
   }
 
   private UseQualifiedName useQualifiedName () {
-    UseQualifiedName n = new UseQualifiedName();
+    var n = new UseQualifiedName();
     var p = useName();
     n.setUseName(p);
     match(PERIOD);
@@ -617,10 +598,13 @@ public class Parser {
       }
       return n;
     } else {
-      // For now, assume a use name was intended. Perhaps later we can try
-      // phrase-level recovery to ascertain the intent more accurately.
-      panic("identifier, '{', or '*'");
-      return new UseName(lookahead);
+      var foundString =
+              kind == Token.Kind.IDENTIFIER ? quote(lookahead.getLexeme()) : quote(reverseLookup.get(kind));
+      var message = "expected '*', '{', or identifier, but found " + foundString;
+      var error = new SyntaxError(sourceLines, message, lookahead);
+      System.out.println(error);
+      throw new RuntimeException("no viable alternative");
+      // No viable alternative
     }
   }
 
