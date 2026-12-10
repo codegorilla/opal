@@ -322,6 +322,33 @@ public class Parser {
     return kind.toString().toLowerCase().replace("_", " ");
   }
 
+  // Essentially the same as match() but with custom error message
+
+  private Token match (Token.Kind expectedKind, String message) {
+    if (lookahead.getKind() == expectedKind) {
+      LOGGER.info("matched " + lookahead);
+      var mark = lookahead;
+      consume();
+      return mark;
+    } else {
+      LOGGER.info("mis-matched " + lookahead);
+      lookahead.setError();
+      // Not sure if we need this when using exceptions
+      if (!errorRecoveryMode) {
+        var error = new SyntaxError(sourceLines, message, lookahead);
+        System.out.println(error);
+      }
+      // Should we at least advance the input stream? If we do, then we
+      // effectively delete the bad token. Different sources say yes or no,
+      // but several seem to indicate that we should NOT consume.
+      errorRecoveryMode = true;
+      // Probably need to derive specific exception types
+      throw new RuntimeException("mis-matched token");
+      //return lookahead;
+    }
+  }
+
+
   // Confirm is similar to match, but it throws an exception instead of
   // printing an error message and triggering error recovery. This can only
   // fail if there is a bug in the compiler.
@@ -351,13 +378,6 @@ public class Parser {
       lookahead = input.get(position.get());
       kind = lookahead.getKind();
     }
-  }
-
-  // These should probably just be called "error" or something like that
-
-  private void panic (Token.Kind expectedKind) {
-    var expectedString = quote(reverseLookup.get(expectedKind));
-    panic(expectedString);
   }
 
   private void panic (Token.Kind expectedKind1, Token.Kind expectedKind2) {
@@ -511,19 +531,19 @@ public class Parser {
   // respective parent. Lastly, we can have a list of names under the import
   // declaration. We choose to go with the latter case because that is the
   // easiest implementation and the others hold no advantages for our
-  // particular use case. Claude agrees.
+  // particular use case. Claude and ChatGPT both agree.
 
   private ImportDeclaration importDeclaration () {
     var token = confirm(IMPORT);
     var node = new ImportDeclaration(token);
     node.setQualifiedName(importQualifiedName());
     if (kind == AS) {
-      node.setAsName(importAsClause());
+      confirm(AS);
+      node.setAsName(importAsName());
       match(SEMICOLON);
     } else {
-      // Might want to beef this up to override error message. It should say,
-      // "expected '.', 'as', or ';'" not just "expected ';'."
-      match(SEMICOLON);
+      var message = "expected '.', 'as', or ';', but found '" + lookahead.getLexeme() + "'";
+      match(SEMICOLON, message);
     }
     return node;
   }
@@ -543,8 +563,7 @@ public class Parser {
     return new ImportName(token);
   }
 
-  private ImportAsName importAsClause () {
-    confirm(AS);
+  private ImportAsName importAsName () {
     var token = match(Token.Kind.IDENTIFIER);
     return new ImportAsName(token);
   }
