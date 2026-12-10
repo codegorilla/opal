@@ -511,27 +511,29 @@ public class Parser {
   // respective parent. Lastly, we can have a list of names under the import
   // declaration. We choose to go with the latter case because that is the
   // easiest implementation and the others hold no advantages for our
-  // particular use case.
+  // particular use case. Claude agrees.
 
   private ImportDeclaration importDeclaration () {
     var token = confirm(IMPORT);
     var node = new ImportDeclaration(token);
     node.setQualifiedName(importQualifiedName());
-    match(SEMICOLON);
+    if (kind == AS) {
+      node.setAsName(importAsClause());
+      match(SEMICOLON);
+    } else {
+      // Might want to beef this up to override error message. It should say,
+      // "expected '.', 'as', or ';'" not just "expected ';'."
+      match(SEMICOLON);
+    }
     return node;
   }
 
   private ImportQualifiedName importQualifiedName () {
     var node = new ImportQualifiedName();
     node.addImportName(importName());
-    while (kind != AS && kind != SEMICOLON) {
-      if (kind == PERIOD) {
-        confirm(PERIOD);
-        node.addImportName(importName());
-      } else {
-        panic(PERIOD, AS, SEMICOLON);
-        break;
-      }
+    while (kind == PERIOD) {
+      confirm(PERIOD);
+      node.addImportName(importName());
     }
     return node;
   }
