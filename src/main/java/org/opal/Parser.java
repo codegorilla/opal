@@ -234,50 +234,7 @@ public class Parser {
     Configurator.setRootLevel(level);
   }
 
-  // Check-out only occurs if we are in error recovery mode (i.e. a panic
-  // occurred).
-
-  private void checkOut (EnumSet<Token.Kind> followSet, String expectedKindString) {
-    LOGGER.info("check-out started");
-    if (!followSet.contains(kind) && errorRecoveryMode) {
-      recover(followSet);
-      cleanup();
-    }
-    LOGGER.info("check-out complete");
-  }
-
   private static final EnumSet<Token.Kind> SYNC_GLOBAL = EnumSet.of(SEMICOLON, R_BRACE, Token.Kind.EOF);
-
-  // Why can't we exit error recovery mode once recover is complete? I think we
-  // should be able to. Do we need to wait for cleanup() to run?
-
-  private void recover (EnumSet<Token.Kind> recoverSet) {
-    LOGGER.info("recovery started");
-    var syncSet = union(recoverSet, SYNC_GLOBAL);
-    while (!syncSet.contains(kind)) {
-      LOGGER.info("skipped {}", lookahead);
-      consume();
-    }
-    errorRecoveryMode = false;
-    LOGGER.info("recovery complete");
-  }
-
-  // When can we clear error recovery mode? I believe it is on match, confirm,
-  // and cleanup. Note: For this reason, we probably cannot just consume on
-  // entering an if body, but should confirm instead.
-
-  // Update: I don't think we can clear error recovery mode on match. This can
-  // lead to pre-mature exit from error recovery mode.
-
-  // Update: Can we exit error recovery mode once recovery has run? If so, we
-  // don't need to exit ERM from cleanup.
-
-  private void cleanup () {
-    if (kind == SEMICOLON || kind == R_BRACE) {
-      LOGGER.info("cleaned {}", lookahead);
-      consume();
-    }
-  }
 
   // I don't think we want to reset error recovery mode on match. This should
   // only be done after some explicit acknowledgement that error recovery is
@@ -482,9 +439,9 @@ public class Parser {
         modifiers();
         // TODO: Remove nulls
         if (kind == DEF)
-          return routineDeclaration(null);
+          return routineDeclaration();
         else if (kind == VAR)
-          return variableDeclaration(null);
+          return variableDeclaration();
         else {
           var foundString =
                   kind == Token.Kind.IDENTIFIER ? quote(lookahead.getLexeme()) : quote(reverseLookup.get(kind));
@@ -532,7 +489,7 @@ public class Parser {
     return node;
   }
 
-  // To do: Support qualified names for packages
+  // TODO: Support qualified names for packages
 
   private PackageName packageName () {
     var token = match(Token.Kind.IDENTIFIER);
@@ -618,7 +575,6 @@ public class Parser {
       var error = new SyntaxError(sourceLines, message, lookahead);
       System.out.println(error);
       throw new RuntimeException("no viable alternative");
-      // No viable alternative
     }
   }
 
@@ -663,8 +619,8 @@ public class Parser {
 //        n.addOtherDeclaration(otherDeclaration());
 //      } else {
 //        panic("start of other declaration");
-//        recover(union(FirstSet.OTHER_DECLARATION, FollowSet.OTHER_DECLARATIONS));
-//        cleanup();
+//        recover(union(FirstSet.OTHER_DECLARATION, FollowSet.OTHER_DECLARATIONS)); <= removed recover() definition
+//        cleanup();                                                                <= removed cleanup() definition
 //      }
 //    }
 //    return n;
@@ -1005,7 +961,8 @@ public class Parser {
 
   // Todo: We need to push another scope onto the scope stack. Keep in mind that
   // the routine parameters may be in the same exact scope as the routine body
-  // (or top-most block of the routine).
+  // (or top-most block of the routine). UPDATE: Aren't scopes handled in a
+  // later pass?
 
   // For now, there are no local routines, so no need to distinguish between
   // global and local routines.
@@ -1014,10 +971,10 @@ public class Parser {
 
   // If the entire declaration cannot be completed, do we mark it as an error node?
 
-  private Declaration routineDeclaration (ExportSpecifier exportSpecifier) {
+  private Declaration routineDeclaration () {
     var token = confirm(DEF);
     var n = new RoutineDeclaration(token);
-    n.setExportSpecifier(exportSpecifier);
+    n.setExportSpecifier(exportSpecifierCell);
     n.setModifiers(routineModifiers());
     n.setName(routineName());
     n.setParameters(routineParameters());
@@ -1118,11 +1075,11 @@ public class Parser {
   // uncertain path. So do we match or do we confirm? I think we need to match,
   // which is a more fail-safe option. UPDATE: Is this still true?
 
-  private VariableDeclaration variableDeclaration (ExportSpecifier exportSpecifier) {
+  private VariableDeclaration variableDeclaration () {
     var token = confirm(kind == VAL ? VAL : VAR);
     var n = new VariableDeclaration(token);
     try {
-      n.setExportSpecifier(exportSpecifier);
+      n.setExportSpecifier(exportSpecifierCell);
       n.setModifiers(variableModifiers());
       n.setName(variableName());
       if (kind != SEMICOLON) {
@@ -1142,7 +1099,7 @@ public class Parser {
     } catch (RuntimeException ex) {
       while (true) {
         if (FirstSet.VARIABLE_DECLARATION.contains(kind)) {
-          return variableDeclaration(exportSpecifier);
+          return variableDeclaration();
         } else if (FollowSet.VARIABLE_DECLARATION.contains(kind)) {
           n.setError();
           return n;
