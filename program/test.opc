@@ -6,7 +6,15 @@ import opal.lang.math x;
 
 //import opal.lang.math1;
 
-+ use opal.math.cos;
+use opal.math.cos;
+
+use opal.math.{ x, y };
+
+use opal.math.*;
+
+use opal.lang.math.+;
+
+
 
 //use opal.math.{ cos, sin, tan };
 

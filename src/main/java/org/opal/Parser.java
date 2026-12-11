@@ -53,6 +53,9 @@ public class Parser {
   // specialized modifiers nodes.
   private final LinkedList<Modifier> modifierStack;
 
+  // Used to contain export specifier
+  private ExportSpecifier exportSpecifierCell;
+
   // Used for symbol table operations. Cobalt requires a symbol table during
   // parsing in order to disambiguate a few grammar rules. We cannot wait until
   // the semantic analysis phase to begin constructing symbol tables.
@@ -221,6 +224,7 @@ public class Parser {
     //stack = new LinkedList<>();
     nodeStack = new LinkedList<>();
     modifierStack = new LinkedList<>();
+    exportSpecifierCell = null;
 
     var lookupTable = new LookupTable();
     reverseLookup = lookupTable.getReverseLookupTable();
@@ -474,12 +478,22 @@ public class Parser {
       else if (kind == USE)
         return useDeclaration();
       else {
-        var foundString =
-                kind == Token.Kind.IDENTIFIER ? quote(lookahead.getLexeme()) : quote(reverseLookup.get(kind));
-        var message = "expected global declaration, but found " + foundString;
-        var error = new SyntaxError(sourceLines, message, lookahead);
-        System.out.println(error);
-        throw new RuntimeException("no viable alternative");
+        exportSpecifier();
+        modifiers();
+        // TODO: Remove nulls
+        if (kind == DEF)
+          return routineDeclaration(null);
+        else if (kind == VAR)
+          return variableDeclaration(null);
+        else {
+          var foundString =
+                  kind == Token.Kind.IDENTIFIER ? quote(lookahead.getLexeme()) : quote(reverseLookup.get(kind));
+          var message = "expected start of global declaration, but found " + foundString;
+          var error = new SyntaxError(sourceLines, message, lookahead);
+          System.out.println(error);
+          // TODO: Need to clear the modifiers stack and maybe reset the export specifier cell
+          throw new RuntimeException("no viable alternative");
+        }
       }
     } catch (RuntimeException except) {
       LOGGER.info(except.getMessage());
@@ -635,28 +649,26 @@ public class Parser {
     return new UseName(token);
   }
 
-  // OTHER DECLARATIONS
-
-  private OtherDeclarations otherDeclarations () {
-    var n = new OtherDeclarations();
-    while (!FollowSet.OTHER_DECLARATIONS.contains(kind)) {
-      if (
-        kind == PRIVATE ||
-        kind == CONST   ||
-        kind == CLASS   ||
-        kind == DEF     ||
-        kind == VAL     ||
-        kind == VAR
-      ) {
-        n.addOtherDeclaration(otherDeclaration());
-      } else {
-        panic("start of other declaration");
-        recover(union(FirstSet.OTHER_DECLARATION, FollowSet.OTHER_DECLARATIONS));
-        cleanup();
-      }
-    }
-    return n;
-  }
+//  private OtherDeclarations otherDeclarations () {
+//    var n = new OtherDeclarations();
+//    while (!FollowSet.OTHER_DECLARATIONS.contains(kind)) {
+//      if (
+//        kind == PRIVATE ||
+//        kind == CONST   ||
+//        kind == CLASS   ||
+//        kind == DEF     ||
+//        kind == VAL     ||
+//        kind == VAR
+//      ) {
+//        n.addOtherDeclaration(otherDeclaration());
+//      } else {
+//        panic("start of other declaration");
+//        recover(union(FirstSet.OTHER_DECLARATION, FollowSet.OTHER_DECLARATIONS));
+//        cleanup();
+//      }
+//    }
+//    return n;
+//  }
 
   // We don't need a check-in for otherDeclaration because it is optional, so
   // the check-in logic is in the caller. If we enter this production, then we
@@ -665,52 +677,61 @@ public class Parser {
   // Entities may be declared as private, indicating that they are not
   // exported. Otherwise, they are considered public, i.e. exported.
 
-  private Declaration otherDeclaration () {
-    try {
-      ExportSpecifier p;
-      if (kind == PRIVATE) {
-        var token = confirm(PRIVATE);
-        p = new ExportSpecifier(token);
-      } else {
-        // Maybe change to EPSILON later
-        p = null;
-      }
-      Declaration n = null;
-      if (kind == TEMPLATE) {
-//      n = templateDeclaration();
-      } else {
-        modifiers();
-        if (kind == CLASS)
-          n = classDeclaration(p);
-        else if (kind == TYPEALIAS)
-          n = typealiasDeclaration(p);
-        else if (kind == DEF)
-          n = routineDeclaration(p);
-        else if (kind == VAL || kind == VAR)
-          n = variableDeclaration(p);
-        else {
-          // Probably should panic with custom "expected start of declaration"
-          // message
-          panic(CLASS, TYPEALIAS, DEF, VAL, VAR);
-          modifierStack.clear();
-        }
-      }
-      return n;
-    } catch (RuntimeException e) {
-      while (true) {
-        if (FirstSet.OTHER_DECLARATION.contains(kind)) {
-          return otherDeclaration();
-        } else if (FollowSet.OTHER_DECLARATION.contains(kind)) {
-          // Might need to augment the follow set
-          // In this case, we don't know what kind of declaration it is
-          // supposed to be.
-          return new BogusDeclaration(lookahead);
-        } else {
-          consume();
-        }
-      }
+//  private Declaration otherDeclaration () {
+//    try {
+//      ExportSpecifier p;
+//      if (kind == PRIVATE) {
+//        var token = confirm(PRIVATE);
+//        p = new ExportSpecifier(token);
+//      } else {
+//        // Maybe change to EPSILON later
+//        p = null;
+//      }
+//      Declaration n = null;
+//      if (kind == TEMPLATE) {
+////      n = templateDeclaration();
+//      } else {
+//        modifiers();
+//        if (kind == CLASS)
+//          n = classDeclaration(p);
+//        else if (kind == TYPEALIAS)
+//          n = typealiasDeclaration(p);
+//        else if (kind == DEF)
+//          n = routineDeclaration(p);
+//        else if (kind == VAL || kind == VAR)
+//          n = variableDeclaration(p);
+//        else {
+//          // Probably should panic with custom "expected start of declaration"
+//          // message
+//          panic(CLASS, TYPEALIAS, DEF, VAL, VAR);
+//          modifierStack.clear();
+//        }
+//      }
+//      return n;
+//    } catch (RuntimeException e) {
+//      while (true) {
+//        if (FirstSet.OTHER_DECLARATION.contains(kind)) {
+//          return otherDeclaration();
+//        } else if (FollowSet.OTHER_DECLARATION.contains(kind)) {
+//          // Might need to augment the follow set
+//          // In this case, we don't know what kind of declaration it is
+//          // supposed to be.
+//          return new BogusDeclaration(lookahead);
+//        } else {
+//          consume();
+//        }
+//      }
+//    }
+//   //return null;
+//  }
+
+  private void exportSpecifier () {
+    if (kind == PRIVATE) {
+      var token = confirm(PRIVATE);
+      exportSpecifierCell = new ExportSpecifier(token);
+    } else {
+      exportSpecifierCell = null;
     }
-   //return null;
   }
 
   // MODIFIERS
