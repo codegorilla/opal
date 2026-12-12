@@ -15,6 +15,9 @@ use opal.math.*;
 use opal.lang.math.+;
 
 
+var x & ;
+
+
 
 //use opal.math.{ cos, sin, tan };
 

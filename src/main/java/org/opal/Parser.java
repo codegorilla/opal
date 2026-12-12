@@ -294,15 +294,15 @@ public class Parser {
     } else {
       LOGGER.info("mis-matched " + lookahead);
       lookahead.setError();
-      // Not sure if we need this when using exceptions
-      if (!errorRecoveryMode) {
+      // Not sure if we need this when using exceptions (update: I don't think so)
+      //if (!errorRecoveryMode) {
         var error = new SyntaxError(sourceLines, message, lookahead);
         System.out.println(error);
-      }
+      //}
       // Should we at least advance the input stream? If we do, then we
       // effectively delete the bad token. Different sources say yes or no,
       // but several seem to indicate that we should NOT consume.
-      errorRecoveryMode = true;
+      //errorRecoveryMode = true;
       // Probably need to derive specific exception types
       throw new RuntimeException("mis-matched token");
       //return lookahead;
@@ -1077,42 +1077,33 @@ public class Parser {
 
   private VariableDeclaration variableDeclaration () {
     var token = confirm(kind == VAL ? VAL : VAR);
-    var n = new VariableDeclaration(token);
-    try {
-      n.setExportSpecifier(exportSpecifierCell);
-      n.setModifiers(variableModifiers());
-      n.setName(variableName());
-      if (kind != SEMICOLON) {
-        if (kind == COLON) {
-          n.setTypeSpecifier(variableTypeSpecifier());
-          if (kind == EQUAL)
-            n.setInitializer(variableInitializer());
-        } else if (kind == EQUAL) {
-          n.setInitializer(variableInitializer());
-        } else {
-          panic(COLON, EQUAL, SEMICOLON);
-          throw new RuntimeException();
-        }
-      }
+    var node = new VariableDeclaration(token);
+    node.setExportSpecifier(exportSpecifierCell);
+    node.setModifiers(variableModifiers());
+    node.setName(variableName());
+    if (kind == COLON) {
+      node.setTypeSpecifier(variableTypeSpecifier());
       match(SEMICOLON);
-      return n;
-    } catch (RuntimeException ex) {
-      while (true) {
-        if (FirstSet.VARIABLE_DECLARATION.contains(kind)) {
-          return variableDeclaration();
-        } else if (FollowSet.VARIABLE_DECLARATION.contains(kind)) {
-          n.setError();
-          return n;
-        } else if (kind == SEMICOLON) {
-          consume();
-          n.setError();
-          return n;
-        } else {
-          consume();
-        }
-      }
+    } else {
+      var message = "expected ':', '=', or ';', but found '" + lookahead.getLexeme() + "'";
+      match(SEMICOLON, message);
     }
+    return node;
   }
+
+  //    if (kind != SEMICOLON) {
+//      if (kind == COLON) {
+//        n.setTypeSpecifier(variableTypeSpecifier());
+//        if (kind == EQUAL)
+//          n.setInitializer(variableInitializer());
+//      } else if (kind == EQUAL) {
+//        n.setInitializer(variableInitializer());
+//      } else {
+//        panic(COLON, EQUAL, SEMICOLON);
+//        throw new RuntimeException();
+//      }
+//    }
+
 
   private VariableName variableName () {
     var token = match(Token.Kind.IDENTIFIER);
