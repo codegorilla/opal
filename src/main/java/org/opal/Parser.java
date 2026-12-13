@@ -285,7 +285,33 @@ public class Parser {
 
   // Essentially the same as match() but with custom error message
 
-  private Token match (Token.Kind expectedKind, String message) {
+//  private Token match (Token.Kind expectedKind, String message) {
+//    if (lookahead.getKind() == expectedKind) {
+//      LOGGER.info("matched " + lookahead);
+//      var mark = lookahead;
+//      consume();
+//      return mark;
+//    } else {
+//      LOGGER.info("mis-matched " + lookahead);
+//      lookahead.setError();
+//      // Not sure if we need this when using exceptions (update: I don't think so)
+//      //if (!errorRecoveryMode) {
+//        var error = new SyntaxError(sourceLines, message, lookahead);
+//        System.out.println(error);
+//      //}
+//      // Should we at least advance the input stream? If we do, then we
+//      // effectively delete the bad token. Different sources say yes or no,
+//      // but several seem to indicate that we should NOT consume.
+//      //errorRecoveryMode = true;
+//      // Probably need to derive specific exception types
+//      throw new RuntimeException("mis-matched token");
+//      //return lookahead;
+//    }
+//  }
+
+  // Makes code a bit more concise, allows override of expected message
+
+  private Token match (Token.Kind expectedKind, String override) {
     if (lookahead.getKind() == expectedKind) {
       LOGGER.info("matched " + lookahead);
       var mark = lookahead;
@@ -294,18 +320,11 @@ public class Parser {
     } else {
       LOGGER.info("mis-matched " + lookahead);
       lookahead.setError();
-      // Not sure if we need this when using exceptions (update: I don't think so)
-      //if (!errorRecoveryMode) {
-        var error = new SyntaxError(sourceLines, message, lookahead);
-        System.out.println(error);
-      //}
-      // Should we at least advance the input stream? If we do, then we
-      // effectively delete the bad token. Different sources say yes or no,
-      // but several seem to indicate that we should NOT consume.
-      //errorRecoveryMode = true;
-      // Probably need to derive specific exception types
+      // TODO: Only use single-quotes for operators, delimiters, etc., not identifiers?
+      var message = "expected " + override + ", but found '" + lookahead.getLexeme() + "'";
+      var error = new SyntaxError(sourceLines, message, lookahead);
+      System.out.println(error);
       throw new RuntimeException("mis-matched token");
-      //return lookahead;
     }
   }
 
@@ -513,6 +532,7 @@ public class Parser {
       node.setAsName(importAsName());
       match(SEMICOLON);
     } else {
+      // TODO: FIXUP MATCH() ***
       var message = "expected '.', 'as', or ';', but found '" + lookahead.getLexeme() + "'";
       match(SEMICOLON, message);
     }
@@ -1083,27 +1103,22 @@ public class Parser {
     node.setName(variableName());
     if (kind == COLON) {
       node.setTypeSpecifier(variableTypeSpecifier());
-      match(SEMICOLON);
+      if (kind == EQUAL) {
+        node.setInitializer(variableInitializer());
+        match(SEMICOLON);
+      } else {
+        match(SEMICOLON, "'=' or ';'");
+      }
     } else {
-      var message = "expected ':', '=', or ';', but found '" + lookahead.getLexeme() + "'";
-      match(SEMICOLON, message);
+      if (kind == EQUAL) {
+        node.setInitializer(variableInitializer());
+        match(SEMICOLON);
+      } else {
+        match(SEMICOLON, "':', '=', or ';'");
+      }
     }
     return node;
   }
-
-  //    if (kind != SEMICOLON) {
-//      if (kind == COLON) {
-//        n.setTypeSpecifier(variableTypeSpecifier());
-//        if (kind == EQUAL)
-//          n.setInitializer(variableInitializer());
-//      } else if (kind == EQUAL) {
-//        n.setInitializer(variableInitializer());
-//      } else {
-//        panic(COLON, EQUAL, SEMICOLON);
-//        throw new RuntimeException();
-//      }
-//    }
-
 
   private VariableName variableName () {
     var token = match(Token.Kind.IDENTIFIER);
