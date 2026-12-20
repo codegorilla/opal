@@ -455,21 +455,23 @@ public class Parser {
         return useDeclaration();
       else {
         exportSpecifier();
-        // LEFT OFF HERE 16DEC2026 ********** error message is too generic
-        System.out.println("HERE 1");
         modifiers();
         // TODO: Remove nulls
-        if (kind == DEF)
+        if (kind == CLASS)
+          return classDeclaration();
+        else if (kind == DEF)
           return routineDeclaration();
         else if (kind == VAR)
           return variableDeclaration();
         else {
-          var foundString =
-                  kind == Token.Kind.IDENTIFIER ? quote(lookahead.getLexeme()) : quote(reverseLookup.get(kind));
-          var message = "expected start of global declaration, but found " + foundString;
+          var message1 = "invalid export specifier, modifier, or starting keyword in global declaration";
+          var message2 = "invalid modifier or starting keyword in global declaration";
+          var message =(exportSpecifierCell == null  && modifierStack.isEmpty()) ? message1 : message2;
           var error = new SyntaxError(sourceLines, message, lookahead);
           System.out.println(error);
-          // TODO: Need to clear the modifiers stack and maybe reset the export specifier cell
+          // Clear modifiers stack and reset export specifier cell
+          modifierStack.clear();
+          exportSpecifierCell = null;
           throw new RuntimeException("no viable alternative");
         }
       }
@@ -627,81 +629,8 @@ public class Parser {
     return new UseName(token);
   }
 
-//  private OtherDeclarations otherDeclarations () {
-//    var n = new OtherDeclarations();
-//    while (!FollowSet.OTHER_DECLARATIONS.contains(kind)) {
-//      if (
-//        kind == PRIVATE ||
-//        kind == CONST   ||
-//        kind == CLASS   ||
-//        kind == DEF     ||
-//        kind == VAL     ||
-//        kind == VAR
-//      ) {
-//        n.addOtherDeclaration(otherDeclaration());
-//      } else {
-//        panic("start of other declaration");
-//        recover(union(FirstSet.OTHER_DECLARATION, FollowSet.OTHER_DECLARATIONS)); <= removed recover() definition
-//        cleanup();                                                                <= removed cleanup() definition
-//      }
-//    }
-//    return n;
-//  }
-
-  // We don't need a check-in for otherDeclaration because it is optional, so
-  // the check-in logic is in the caller. If we enter this production, then we
-  // already know that the current token is in the FIRST set.
-
-  // Entities may be declared as private, indicating that they are not
-  // exported. Otherwise, they are considered public, i.e. exported.
-
-//  private Declaration otherDeclaration () {
-//    try {
-//      ExportSpecifier p;
-//      if (kind == PRIVATE) {
-//        var token = confirm(PRIVATE);
-//        p = new ExportSpecifier(token);
-//      } else {
-//        // Maybe change to EPSILON later
-//        p = null;
-//      }
-//      Declaration n = null;
-//      if (kind == TEMPLATE) {
-////      n = templateDeclaration();
-//      } else {
-//        modifiers();
-//        if (kind == CLASS)
-//          n = classDeclaration(p);
-//        else if (kind == TYPEALIAS)
-//          n = typealiasDeclaration(p);
-//        else if (kind == DEF)
-//          n = routineDeclaration(p);
-//        else if (kind == VAL || kind == VAR)
-//          n = variableDeclaration(p);
-//        else {
-//          // Probably should panic with custom "expected start of declaration"
-//          // message
-//          panic(CLASS, TYPEALIAS, DEF, VAL, VAR);
-//          modifierStack.clear();
-//        }
-//      }
-//      return n;
-//    } catch (RuntimeException e) {
-//      while (true) {
-//        if (FirstSet.OTHER_DECLARATION.contains(kind)) {
-//          return otherDeclaration();
-//        } else if (FollowSet.OTHER_DECLARATION.contains(kind)) {
-//          // Might need to augment the follow set
-//          // In this case, we don't know what kind of declaration it is
-//          // supposed to be.
-//          return new BogusDeclaration(lookahead);
-//        } else {
-//          consume();
-//        }
-//      }
-//    }
-//   //return null;
-//  }
+  // We explicitly set the cell to null if there is no export specifier, but
+  // perhaps we can just assume it is null.
 
   private void exportSpecifier () {
     if (kind == PRIVATE) {
@@ -752,10 +681,12 @@ public class Parser {
 
   // CLASS DECLARATIONS
 
-  private Declaration classDeclaration (AstNode exportSpecifier) {
+  // Need to modify class declaration class to have specific fields
+
+  private Declaration classDeclaration () {
     var token = confirm(CLASS);
     var n = new ClassDeclaration(token);
-    n.addChild(exportSpecifier);
+    n.addChild(exportSpecifierCell);
     n.addChild(classModifiers());
     n.addChild(className());
     if (kind == EXTENDS)
