@@ -1028,6 +1028,8 @@ public class Parser {
   // uncertain path. So do we match or do we confirm? I think we need to match,
   // which is a more fail-safe option. UPDATE: Is this still true?
 
+  // Is 'val' just shorthand for 'final var'?
+
   private VariableDeclaration variableDeclaration () {
     var token = confirm(kind == VAL ? VAL : VAR);
     var node = new VariableDeclaration(token);
@@ -1068,6 +1070,7 @@ public class Parser {
   private VariableTypeSpecifier variableTypeSpecifier () {
     confirm(COLON);
     var n = new VariableTypeSpecifier();
+    // Need to revisit the next line
     n.setDeclarator(declarator(Parser.Context.VARIABLE_TYPE_SPECIFIER));
     return n;
   }
