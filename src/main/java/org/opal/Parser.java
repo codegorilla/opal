@@ -455,6 +455,8 @@ public class Parser {
         return useDeclaration();
       else {
         exportSpecifier();
+        // LEFT OFF HERE 16DEC2026 ********** error message is too generic
+        System.out.println("HERE 1");
         modifiers();
         // TODO: Remove nulls
         if (kind == DEF)
