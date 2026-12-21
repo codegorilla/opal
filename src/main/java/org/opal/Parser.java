@@ -281,32 +281,6 @@ public class Parser {
     return kind.toString().toLowerCase().replace("_", " ");
   }
 
-  // Essentially the same as match() but with custom error message
-
-//  private Token match (Token.Kind expectedKind, String message) {
-//    if (lookahead.getKind() == expectedKind) {
-//      LOGGER.info("matched " + lookahead);
-//      var mark = lookahead;
-//      consume();
-//      return mark;
-//    } else {
-//      LOGGER.info("mis-matched " + lookahead);
-//      lookahead.setError();
-//      // Not sure if we need this when using exceptions (update: I don't think so)
-//      //if (!errorRecoveryMode) {
-//        var error = new SyntaxError(sourceLines, message, lookahead);
-//        System.out.println(error);
-//      //}
-//      // Should we at least advance the input stream? If we do, then we
-//      // effectively delete the bad token. Different sources say yes or no,
-//      // but several seem to indicate that we should NOT consume.
-//      //errorRecoveryMode = true;
-//      // Probably need to derive specific exception types
-//      throw new RuntimeException("mis-matched token");
-//      //return lookahead;
-//    }
-//  }
-
   // Makes code a bit more concise, allows override of expected message
 
   private Token match (Token.Kind expectedKind, String override) {
@@ -325,7 +299,6 @@ public class Parser {
       throw new RuntimeException("mis-matched token");
     }
   }
-
 
   // Confirm is similar to match, but it throws an exception instead of
   // printing an error message and triggering error recovery. This can only
@@ -593,6 +566,8 @@ public class Parser {
     var token = confirm(ASTERISK);
     return new UseNameWildcard(token);
   }
+
+  // TODO: Remove the panic
 
   private AstNode useNameGroup () {
     confirm(L_BRACE);
