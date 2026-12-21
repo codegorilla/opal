@@ -1042,7 +1042,7 @@ public class Parser {
   private VariableInitializer variableInitializer () {
     confirm(EQUAL);
     var n = new VariableInitializer();
-    n.setExpression(expression(true));
+    n.setExpression(expression());
     return n;
   }
 
@@ -1253,7 +1253,7 @@ public class Parser {
 
   private ExpressionStatement expressionStatement () {
     var n = new ExpressionStatement();
-    n.addChild(expression(true));
+    n.addChild(expression());
     match(SEMICOLON);
     return n;
   }
@@ -1264,7 +1264,7 @@ public class Parser {
     match(Token.Kind.L_PARENTHESIS);
     n.addChild(forName());
     match(Token.Kind.IN);
-    n.addChild(expression(true));
+    n.addChild(expression());
     match(Token.Kind.R_PARENTHESIS);
     n.addChild(statementBody());
     return n;
@@ -1345,13 +1345,13 @@ public class Parser {
 
   private AstNode loopInitializer () {
     var n = new LoopInitializer();
-    n.addChild(expression(true));
+    n.addChild(expression());
     return n;
   }
 
   private AstNode loopCondition () {
     var n = new LoopCondition();
-    n.addChild(expression(true));
+    n.addChild(expression());
     return n;
   }
 
@@ -1359,7 +1359,7 @@ public class Parser {
 
   private AstNode loopUpdate () {
     var n = new LoopUpdate();
-    n.addChild(expression(true));
+    n.addChild(expression());
     return n;
   }
 
@@ -1378,7 +1378,7 @@ public class Parser {
     var n = new ReturnStatement(lookahead);
     match(Token.Kind.RETURN);
     if (lookahead.getKind() != SEMICOLON) {
-      n.addChild(expression(true));
+      n.addChild(expression());
       match(SEMICOLON);
     }
     return n;
@@ -1415,7 +1415,7 @@ public class Parser {
 
   private AstNode statementCondition () {
     match(Token.Kind.L_PARENTHESIS);
-    var n = expression(true);
+    var n = expression();
     match(Token.Kind.R_PARENTHESIS);
     return n;
   }
@@ -1436,42 +1436,13 @@ public class Parser {
 
   // EXPRESSIONS **************************************************
 
-  // The root of every expression sub-tree has an explicit 'expression' AST
-  // node, where the final computed type and other synthesized attributes can be
-  // stored to aid in such things as type-checking. This might not actually be
-  // necessary. We can use 'instanceof' to know if any expression node is the
-  // root expression node or not. UPDATE: I think I want to stop using an
-  // explicit root expression node.
-
-  // Top-level categories such as declaration, statement, expression tend to
-  // have large FIRST sets. In this case, it is ok to use the "contains"
-  // method. Otherwise, we prefer to use chains of "if" statements.
+  // We can use 'instanceof' during semantic analysis passes to know if any
+  // expression node is the root expression node or not.
 
   private Expression expression () {
-    Expression n;
-    if (FirstSet.EXPRESSION.contains(kind)) {
-      n = assignmentExpression();
-    } else {
-      // Yes, we need this! If the sync never hits anything in the first set
-      // then we need to return a bogus expression!
-      n = new BogusExpression(mark2);
-    }
-    inSubExpression = false;
-    return n;
-  }
-
-  private Expression subExpression () {
-    return assignmentExpression();
-  }
-
-  @Deprecated
-  private Expression expression (boolean root) {
-    var n = assignmentExpression();
-    if (root) {
-      var p = new Expression();
-      p.setSubExpression(n);
-      n = p;
-    }
+    Expression n = assignmentExpression();
+    // Not sure if we still need or want this
+    //inSubExpression = false;
     return n;
   }
 
@@ -1656,7 +1627,7 @@ public class Parser {
     n.addChild(declarator());
     match(Token.Kind.GREATER);
     match(Token.Kind.L_PARENTHESIS);
-    n.addChild(expression(true));
+    n.addChild(expression());
     match(Token.Kind.R_PARENTHESIS);
     return n;
   }
@@ -1676,7 +1647,7 @@ public class Parser {
       match(Token.Kind.L_BRACKET);
       match(Token.Kind.R_BRACKET);
     }
-    n.addChild(expression(true));
+    n.addChild(expression());
     return n;
   }
 
@@ -1691,7 +1662,7 @@ public class Parser {
 
   private AstNode newPlacement () {
     match(Token.Kind.L_BRACKET);
-    var n = expression(true);
+    var n = expression();
     match(Token.Kind.R_BRACKET);
     return n;
   }
@@ -1699,10 +1670,10 @@ public class Parser {
   private AstNode newInitializer () {
     var n = new NewInitializer(lookahead);
     match(Token.Kind.L_PARENTHESIS);
-    n.addChild(expression(true));
+    n.addChild(expression());
     while (kind == Token.Kind.COMMA) {
       match(Token.Kind.COMMA);
-      n.addChild(expression(true));
+      n.addChild(expression());
     }
     match(Token.Kind.R_PARENTHESIS);
     return n;
@@ -1747,7 +1718,7 @@ public class Parser {
     var node = new ArraySubscript(lookahead);
     match(Token.Kind.L_BRACKET);
     node.addChild(nameExpr);
-    node.addChild(expression(false));
+    node.addChild(expression());
     match(Token.Kind.R_BRACKET);
     return node;
   }
@@ -1803,7 +1774,7 @@ public class Parser {
 
   private AstNode routineArgument () {
     var n = new RoutineArgument();
-    n.addChild(expression(false));
+    n.addChild(expression());
     return n;
   }
 
@@ -1907,7 +1878,7 @@ public class Parser {
 
   private Expression parenthesizedExpression () {
     match(L_PARENTHESIS);
-    var n = expression(false);
+    var n = expression();
     match(R_PARENTHESIS);
     return n;
   }
