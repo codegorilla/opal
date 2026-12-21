@@ -2,60 +2,7 @@ package org.opal;
 
 import java.util.EnumSet;
 
-// Warning: Order of declaration matters!
-
-// To do: We might want to write these from bottom to top then
-
 public class FirstSet {
-
-  // DECLARATIONS
-  
-//  public static final EnumSet<Token.Kind> TRANSLATION_UNIT =
-//    FirstSet.PACKAGE_DECLARATION;
-
-  public static final EnumSet<Token.Kind> PACKAGE_DECLARATION =
-    EnumSet.of(Token.Kind.PACKAGE);
-
-  public static final EnumSet<Token.Kind> IMPORT_QUALIFIED_NAME =
-    EnumSet.of (Token.Kind.IDENTIFIER);
-
-  public static final EnumSet<Token.Kind> IMPORT_DECLARATION =
-    EnumSet.of(Token.Kind.IMPORT);
-
-  public static final EnumSet<Token.Kind> IMPORT_DECLARATIONS =
-    FirstSet.IMPORT_DECLARATION;
-
-  public static final EnumSet<Token.Kind> USE_DECLARATION =
-    EnumSet.of(Token.Kind.USE);
-
-  public static final EnumSet<Token.Kind> USE_DECLARATIONS =
-    FirstSet.USE_DECLARATION;
-
-  public static final EnumSet<Token.Kind> USE_QUALIFIED_NAME_TAIL =
-    EnumSet.of(Token.Kind.ASTERISK, Token.Kind.L_BRACE, Token.Kind.IDENTIFIER);
-
-  public static final EnumSet<Token.Kind> OTHER_DECLARATION = EnumSet.of (
-    Token.Kind.PRIVATE,
-    Token.Kind.CLASS,
-    Token.Kind.DEF,
-    Token.Kind.VAL,
-    Token.Kind.VAR
-  );
-
-  public static final EnumSet<Token.Kind> OTHER_DECLARATIONS =
-    FirstSet.OTHER_DECLARATION;
-
-  // Might not use directly
-  public static final EnumSet<Token.Kind> CLASS_DECLARATION =
-    EnumSet.of(Token.Kind.CLASS);
-
-  // Might not use directly
-  public static final EnumSet<Token.Kind> ROUTINE_DECLARATION =
-    EnumSet.of(Token.Kind.DEF);
-
-  // Might not use directly
-  public static final EnumSet<Token.Kind> VARIABLE_DECLARATION =
-    EnumSet.of(Token.Kind.VAL, Token.Kind.VAR);
 
 
   public static final EnumSet<Token.Kind> STANDARD_STATEMENT = EnumSet.of (
@@ -72,11 +19,6 @@ public class FirstSet {
     Token.Kind.WHILE
   );
 
-  public static final EnumSet<Token.Kind> DECLARATION_STATEMENT = EnumSet.of (
-    Token.Kind.TYPEALIAS,
-    Token.Kind.VAL,
-    Token.Kind.VAR
-  );
 
   public static final EnumSet<Token.Kind> EXPRESSION = EnumSet.of (
     Token.Kind.IDENTIFIER,
@@ -143,108 +85,5 @@ public class FirstSet {
       Token.Kind.UINT64,
       Token.Kind.VOID
     );
-
-  public static final EnumSet<Token.Kind> NOMINAL_TYPE =
-    EnumSet.of(Token.Kind.IDENTIFIER);
-
-  public static final EnumSet<Token.Kind> ARRAY_DECLARATOR =
-    EnumSet.of (Token.Kind.L_BRACKET);
-
-  public static final EnumSet<Token.Kind> POINTER_DECLARATOR =
-    EnumSet.of (Token.Kind.ASTERISK);
-
-  public static final EnumSet<Token.Kind> ROUTINE_POINTER_DECLARATOR =
-    EnumSet.of (Token.Kind.CARET);
-
-  public static final EnumSet<Token.Kind> DIRECT_DECLARATOR =
-    union (
-      FirstSet.PRIMITIVE_TYPE,
-      FirstSet.NOMINAL_TYPE,
-      FirstSet.ROUTINE_POINTER_DECLARATOR,
-      EnumSet.of(Token.Kind.L_PARENTHESIS)
-    );
-
-  public static final EnumSet<Token.Kind> DECLARATOR =
-    union(FirstSet.DIRECT_DECLARATOR, FirstSet.POINTER_DECLARATOR);
-
-
-  // Union of two items
-
-  private static EnumSet<Token.Kind> union (
-    EnumSet<Token.Kind> a,
-    Token.Kind b
-  ) {
-    var combined = EnumSet.copyOf(a);
-    combined.add(b);
-    return combined;
-  }
-
-  private static EnumSet<Token.Kind> union (
-    EnumSet<Token.Kind> a,
-    EnumSet<Token.Kind> b
-  ) {
-    var combined = EnumSet.copyOf(a);
-    combined.addAll(b);
-    return combined;
-  }
-
-  // Union of three items
-
-  private static EnumSet<Token.Kind> union (
-    EnumSet<Token.Kind> a,
-    EnumSet<Token.Kind> b,
-    Token.Kind c
-  ) {
-    var combined = EnumSet.copyOf(a);
-    combined.addAll(b);
-    combined.add(c);
-    return combined;
-  }
-
-  private static EnumSet<Token.Kind> union (
-    EnumSet<Token.Kind> a,
-    EnumSet<Token.Kind> b,
-    EnumSet<Token.Kind> c
-  ) {
-    var combined = EnumSet.copyOf(a);
-    combined.addAll(b);
-    combined.addAll(c);
-    return combined;
-  }
-
-  // Union of four items
-
-  private static EnumSet<Token.Kind> union (
-    EnumSet<Token.Kind> a,
-    EnumSet<Token.Kind> b,
-    EnumSet<Token.Kind> c,
-    Token.Kind d
-  ) {
-    var combined = EnumSet.copyOf(a);
-    combined.addAll(b);
-    combined.addAll(c);
-    combined.add(d);
-    return combined;
-  }
-
-  private static EnumSet<Token.Kind> union (
-    EnumSet<Token.Kind> a,
-    EnumSet<Token.Kind> b,
-    EnumSet<Token.Kind> c,
-    EnumSet<Token.Kind> d
-  ) {
-    var combined = EnumSet.copyOf(a);
-    combined.addAll(b);
-    combined.addAll(c);
-    combined.addAll(d);
-    return combined;
-  }
-
-//  private static EnumSet<Token.Kind> union (EnumSet<Token.Kind>... sets) {
-//    var combined = EnumSet.copyOf(sets[0]);
-//    for (int i=0; i<sets.length; i++)
-//      combined.addAll(sets[i]);
-//    return combined;
-//  }
 
 }

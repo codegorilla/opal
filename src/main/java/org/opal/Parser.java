@@ -1949,10 +1949,6 @@ public class Parser {
   // resembles the input. Then, during semantic analysis, the actual types are
   // built by walking this tree in the appropriate order.
 
-  // Instead of passing in a sync set in order to account for dynamic context,
-  // we hard-code different sync-sets and pass in an associated context
-  // enumeration.
-
   private Declarator declarator () {
     var n = new Declarator();
     n.setPointerDeclarators(pointerDeclarators());
