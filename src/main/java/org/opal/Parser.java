@@ -567,22 +567,19 @@ public class Parser {
     return new UseNameWildcard(token);
   }
 
-  // TODO: Remove the panic
+  // We could switch to testing for right brace if we want to allow the use of
+  // trailing commas
 
   private AstNode useNameGroup () {
+    // TODO: Should we capture the left brace token in the UseNameGroup node?
     confirm(L_BRACE);
     var n = new UseNameGroup();
     n.addUseName(useName());
-    while (kind != R_BRACE) {
-      if (kind == COMMA) {
-        confirm(COMMA);
-        n.addUseName(useName());
-      } else {
-        panic(COMMA, R_BRACE);
-        break;
-      }
+    while (kind == COMMA) {
+      confirm(COMMA);
+      n.addUseName(useName());
     }
-    match(R_BRACE);
+    match(R_BRACE, "',' or '}'");
     return n;
   }
 
@@ -1036,6 +1033,11 @@ public class Parser {
     n.setDeclarator(declarator());
     return n;
   }
+
+  // Here we do NOT capture the '=' token in the variable initializer node. Do
+  // we want to capture such punctuation whenever possible? If we do, then it
+  // would be possible to access this information during semantic analysis
+  // passes, which could prove useful.
 
   private VariableInitializer variableInitializer () {
     confirm(EQUAL);
