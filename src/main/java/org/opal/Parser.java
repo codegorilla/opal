@@ -785,7 +785,7 @@ public class Parser {
     match(Token.Kind.IDENTIFIER);
     n.addChild(new TypealiasName(mark2));
     match(EQUAL);
-    n.addChild(declarator(Parser.Context.TYPEALIAS_DECLARATION));
+    n.addChild(declarator());
     match(SEMICOLON);
     return n;
   }
@@ -881,7 +881,7 @@ public class Parser {
     match(Token.Kind.IDENTIFIER);
     n.addChild(new TypealiasName(mark2));
     match(EQUAL);
-    n.addChild(declarator(Parser.Context.TYPEALIAS_DECLARATION));
+    n.addChild(declarator());
     match(SEMICOLON);
     return n;
   }
@@ -892,7 +892,7 @@ public class Parser {
     match(Token.Kind.IDENTIFIER);
     n.addChild(new TypealiasName(mark2));
     match(EQUAL);
-    n.addChild(declarator(Parser.Context.TYPEALIAS_DECLARATION));
+    n.addChild(declarator());
     match(SEMICOLON);
     return n;
   }
@@ -983,7 +983,7 @@ public class Parser {
   private RoutineParameterTypeSpecifier routineParameterTypeSpecifier () {
     match(COLON);
     var n = new RoutineParameterTypeSpecifier();
-    n.setDeclarator(declarator(Parser.Context.ROUTINE_PARAMETER_TYPE_SPECIFIER));
+    n.setDeclarator(declarator());
     return n;
   }
 
@@ -995,7 +995,7 @@ public class Parser {
   private RoutineReturnTypeSpecifier routineReturnTypeSpecifier () {
     confirm(MINUS_GREATER);
     var n = new RoutineReturnTypeSpecifier();
-    n.setDeclarator(declarator(Context.ROUTINE_RETURN_TYPE_SPECIFIER));
+    n.setDeclarator(declarator());
     return n;
   }
 
@@ -1058,7 +1058,7 @@ public class Parser {
     confirm(COLON);
     var n = new VariableTypeSpecifier();
     // Need to revisit the next line
-    n.setDeclarator(declarator(Parser.Context.VARIABLE_TYPE_SPECIFIER));
+    n.setDeclarator(declarator());
     return n;
   }
 
@@ -1676,7 +1676,7 @@ public class Parser {
     var n = new CastExpression(lookahead);
     match(lookahead.getKind());
     match(Token.Kind.LESS);
-    n.addChild(declarator(Parser.Context.CAST_EXPRESSION));
+    n.addChild(declarator());
     match(Token.Kind.GREATER);
     match(Token.Kind.L_PARENTHESIS);
     n.addChild(expression(true));
@@ -1707,7 +1707,7 @@ public class Parser {
     var n = new NewExpression(lookahead);
     match(Token.Kind.NEW);
     n.addChild(kind == Token.Kind.L_BRACKET ? newPlacement() : null);
-    n.addChild(declarator(Parser.Context.NEW_EXPRESSION));
+    n.addChild(declarator());
     n.addChild(kind == Token.Kind.L_PARENTHESIS ? newInitializer() : null);
     return n;
   }
@@ -1953,7 +1953,7 @@ public class Parser {
   // we hard-code different sync-sets and pass in an associated context
   // enumeration.
 
-  private Declarator declarator (Parser.Context context) {
+  private Declarator declarator () {
     var n = new Declarator();
     n.setPointerDeclarators(pointerDeclarators());
     n.setDirectDeclarator(directDeclarator());
@@ -2007,7 +2007,7 @@ public class Parser {
 
   private Declarator parenthesizedType () {
     confirm(L_PARENTHESIS);
-    var n = declarator((Parser.Context)null);
+    var n = declarator();
     match(R_PARENTHESIS);
     return n;
   }
@@ -2048,7 +2048,7 @@ public class Parser {
   private RoutinePointerTypeParameter routinePointerTypeParameter () {
     var n = new RoutinePointerTypeParameter();
     // We need a special context to handle ')' and ','
-    n.setDeclarator(declarator((Parser.Context)null));
+    n.setDeclarator(declarator());
     return n;
   }
 
@@ -2135,17 +2135,5 @@ public class Parser {
     return n;
   }
   */
-
-  // I think this is supposed to improve error messages, but I am moving to
-  // remove it.
-
-  public enum Context {
-    TYPEALIAS_DECLARATION,
-    VARIABLE_TYPE_SPECIFIER,
-    ROUTINE_PARAMETER_TYPE_SPECIFIER,
-    ROUTINE_RETURN_TYPE_SPECIFIER,
-    CAST_EXPRESSION,
-    NEW_EXPRESSION
-  }
 
 }
