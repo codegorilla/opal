@@ -234,8 +234,6 @@ public class Parser {
     Configurator.setRootLevel(level);
   }
 
-  private static final EnumSet<Token.Kind> SYNC_GLOBAL = EnumSet.of(SEMICOLON, R_BRACE, Token.Kind.EOF);
-
   // I don't think we want to reset error recovery mode on match. This should
   // only be done after some explicit acknowledgement that error recovery is
   // complete.
@@ -372,17 +370,6 @@ public class Parser {
       quote(reverseLookup.get(expectedKind1)) + ", " +
       quote(reverseLookup.get(expectedKind2)) + ", or " +
       quote(reverseLookup.get(expectedKind3));
-    panic(expectedString);
-  }
-
-  private void panic (Token.Kind... expectedKinds) {
-    var first  = quote(reverseLookup.get(expectedKinds[0]));
-    var last   = quote(reverseLookup.get(expectedKinds[expectedKinds.length-1]));
-    var middle = new StringBuilder();
-    for (var i=1; i<expectedKinds.length-1; i++)
-      middle.append(", ").append(quote(reverseLookup.get(expectedKinds[i])));
-    middle.append(", or ");
-    var expectedString = first + middle + last;
     panic(expectedString);
   }
 
@@ -1483,7 +1470,7 @@ public class Parser {
   // have large FIRST sets. In this case, it is ok to use the "contains"
   // method. Otherwise, we prefer to use chains of "if" statements.
 
-  private Expression expression (Parser.Context context) {
+  private Expression expression () {
     Expression n;
     if (FirstSet.EXPRESSION.contains(kind)) {
       n = assignmentExpression();
@@ -1970,7 +1957,7 @@ public class Parser {
     var n = new Declarator();
     n.setPointerDeclarators(pointerDeclarators());
     n.setDirectDeclarator(directDeclarator());
-    n.setArrayDeclarators(arrayDeclarators(context));
+    n.setArrayDeclarators(arrayDeclarators());
     return n;
   }
 
@@ -2005,9 +1992,10 @@ public class Parser {
     } else if (kind == CARET) {
       n = routinePointerType();
     } else {
-      panic("IN PANIC WITHIN DIRECT DECLARATOR!");
-      n = new Declarator();
-      n.setError();
+      var message = "invalid symbol in direct declarator";
+      var error = new SyntaxError(sourceLines, message, lookahead);
+      System.out.println(error);
+      throw new RuntimeException("no viable alternative");
     }
     return n;
   }
@@ -2019,7 +2007,7 @@ public class Parser {
 
   private Declarator parenthesizedType () {
     confirm(L_PARENTHESIS);
-    var n = declarator(Parser.Context.PARENTHESIZED_DECLARATOR);
+    var n = declarator((Parser.Context)null);
     match(R_PARENTHESIS);
     return n;
   }
@@ -2066,37 +2054,8 @@ public class Parser {
 
   private PointerDeclarators pointerDeclarators () {
     var n = new PointerDeclarators();
-    while (
-      kind != CARET                 &&
-      kind != L_PARENTHESIS         &&
-      kind != Token.Kind.IDENTIFIER &&
-      kind != Token.Kind.BOOL       &&
-      kind != Token.Kind.SHORT      &&
-      kind != Token.Kind.INT        &&
-      kind != Token.Kind.LONG       &&
-      kind != Token.Kind.INT8       &&
-      kind != Token.Kind.INT16      &&
-      kind != Token.Kind.INT32      &&
-      kind != Token.Kind.INT64      &&
-      kind != Token.Kind.NULL_T     &&
-      kind != Token.Kind.UINT       &&
-      kind != Token.Kind.UINT8      &&
-      kind != Token.Kind.UINT16     &&
-      kind != Token.Kind.UINT32     &&
-      kind != Token.Kind.UINT64     &&
-      kind != Token.Kind.FLOAT      &&
-      kind != Token.Kind.DOUBLE     &&
-      kind != Token.Kind.FLOAT32    &&
-      kind != Token.Kind.FLOAT64    &&
-      kind != Token.Kind.VOID
-    ) {
-      if (kind == ASTERISK) {
-        n.addPointerDeclarator(pointerDeclarator());
-      } else {
-        panic("'*' or direct declarator");
-        break;
-      }
-    }
+    while (kind == ASTERISK)
+      n.addPointerDeclarator(pointerDeclarator());
     return n;
   }
 
@@ -2105,72 +2064,10 @@ public class Parser {
     return new PointerDeclarator(token);
   }
 
-  private ArrayDeclarators arrayDeclarators (Parser.Context context) {
+  private ArrayDeclarators arrayDeclarators () {
     var n = new ArrayDeclarators();
-    if (context == Context.TYPEALIAS_DECLARATION) {
-      while (kind != SEMICOLON) {
-        if (kind == L_BRACKET)
-          n.addArrayDeclarator(arrayDeclarator());
-        else {
-          panic(L_BRACKET, SEMICOLON);
-          break;
-        }
-      }
-    } else if (context == Parser.Context.VARIABLE_TYPE_SPECIFIER) {
-      while (kind != EQUAL && kind != SEMICOLON) {
-        if (kind == L_BRACKET)
-          n.addArrayDeclarator(arrayDeclarator());
-        else {
-          panic(L_BRACKET, EQUAL, SEMICOLON);
-          break;
-        }
-      }
-    } else if (context == Parser.Context.ROUTINE_RETURN_TYPE_SPECIFIER) {
-      while (kind != L_BRACE) {
-        if (kind == L_BRACKET)
-          n.addArrayDeclarator(arrayDeclarator());
-        else {
-          panic(L_BRACKET, L_BRACE);
-          break;
-        }
-      }
-    } else if (context == Parser.Context.ROUTINE_PARAMETER_TYPE_SPECIFIER) {
-      while (kind != Token.Kind.R_PARENTHESIS) {
-        if (kind == L_BRACKET)
-          n.addArrayDeclarator(arrayDeclarator());
-        else {
-          panic(COMMA, L_BRACKET, R_PARENTHESIS);
-          break;
-        }
-      }
-    } else if (context == Parser.Context.PARENTHESIZED_DECLARATOR ) {
-      while (kind != R_PARENTHESIS) {
-        if (kind == L_BRACKET)
-          n.addArrayDeclarator(arrayDeclarator());
-        else {
-          panic(L_BRACKET, Token.Kind.R_PARENTHESIS);
-          break;
-        }
-      }
-    } else if (context == Parser.Context.CAST_EXPRESSION) {
-      while (kind != GREATER) {
-        if (kind == L_BRACKET)
-          n.addArrayDeclarator(arrayDeclarator());
-        else {
-          panic(L_BRACKET, Token.Kind.GREATER);
-          break;
-        }
-      }
-    } else if (context == Parser.Context.NEW_EXPRESSION) {
-      while (kind != L_PARENTHESIS) {
-        if (kind == L_BRACKET)
-          n.addArrayDeclarator(arrayDeclarator());
-        else {
-          panic(L_BRACKET, Token.Kind.GREATER);
-          break;
-        }
-      }
-    }
+    while (kind == L_BRACKET)
+      n.addArrayDeclarator(arrayDeclarator());
     return n;
   }
 
@@ -2179,16 +2076,20 @@ public class Parser {
   private ArrayDeclarator arrayDeclarator () {
     var token = confirm(L_BRACKET);
     var n = new ArrayDeclarator(token);
-    if (kind != R_BRACKET)
-      n.setExpression(expression(Parser.Context.ARRAY_DECLARATOR));
-    match(R_BRACKET);
+    if (
+      kind == Token.Kind.INT32_LITERAL   ||
+      kind == Token.Kind.INT64_LITERAL   ||
+      kind == Token.Kind.FLOAT32_LITERAL ||
+      kind == Token.Kind.FLOAT64_LITERAL ||
+      kind == Token.Kind.IDENTIFIER
+      // Need to finish list of possible expressions, there can be many
+      // starting symbols. Might want to use FIRST sets for this.
+    ) {
+      n.setExpression(expression());
+      match(R_BRACKET);
+    } else
+      match(R_BRACKET, "expression or ']'");
     return n;
-  }
-
-  private static EnumSet<Token.Kind> union (EnumSet<Token.Kind> a, EnumSet<Token.Kind> b) {
-    var combined = EnumSet.copyOf(a);
-    combined.addAll(b);
-    return combined;
   }
 
   /*
@@ -2235,16 +2136,16 @@ public class Parser {
   }
   */
 
+  // I think this is supposed to improve error messages, but I am moving to
+  // remove it.
+
   public enum Context {
     TYPEALIAS_DECLARATION,
     VARIABLE_TYPE_SPECIFIER,
     ROUTINE_PARAMETER_TYPE_SPECIFIER,
     ROUTINE_RETURN_TYPE_SPECIFIER,
-    ARRAY_DECLARATOR,
-    PARENTHESIZED_DECLARATOR,
     CAST_EXPRESSION,
     NEW_EXPRESSION
   }
-
 
 }

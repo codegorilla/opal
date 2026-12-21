@@ -15,9 +15,9 @@ use opal.math.*;
 use opal.lang.math.+;
 
 
-var x & ;
+//var x & ;
 
-private abstract fina var t = 1;
+private var t: int[1) = *;
 
 
 //use opal.math.{ cos, sin, tan };
