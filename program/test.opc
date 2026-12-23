@@ -1,7 +1,7 @@
 
 package main;
 
-import opal.lang.math as math;
+import opal.lang.math hello;
 
 //use opal.math.cos;
 
@@ -9,10 +9,10 @@ use opal.math.{ x, y };
 
 //use opal.math.*;
 
-//use opal.lang.math.+;
+use opal.lang.math.+;
 
 
-//var x & ;
+var x & ;
 
 private var t: int = 1 * 5;
 

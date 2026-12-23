@@ -43,9 +43,6 @@ public class Parser {
 
   private final List<String> sourceLines;
 
-  // Used to pass type nodes up and down during tree traversal
-  //private final LinkedList<DirectDeclarator> stack;
-
   // Used to pass nodes up and down during tree traversal
   private final LinkedList<AstNode> nodeStack;
 
@@ -68,12 +65,9 @@ public class Parser {
   // Reverse mapping from token-kind to string
   private final HashMap<Token.Kind, String> reverseLookup;
 
-  // Note: Leave this disabled for now so the error recovery code can be built
-  // with the most raw output to make it easier to understand behavior and
-  // troubleshoot.
-
   // Tracks whether error recovery mode is enabled to avoid cascading error
   // messages. See [Par12] Sec. 9.3 for details.
+  @Deprecated
   boolean errorRecoveryMode = false;
 
   // Used to keep track of whether or not we are in a sub-expression for better
@@ -210,10 +204,6 @@ public class Parser {
   private static final Token.Kind UINT32_LITERAL = Token.Kind.UINT32_LITERAL;
   private static final Token.Kind UINT64_LITERAL = Token.Kind.UINT64_LITERAL;
 
-  private static final EnumSet<Token.Kind> SYNC_DECL = EnumSet.of(SEMICOLON, R_BRACE, Token.Kind.EOF);
-  private static final EnumSet<Token.Kind> SYNC_STMT = EnumSet.of(SEMICOLON, R_BRACE, Token.Kind.EOF);
-
-
 
   public Parser (LinkedList<Token> input, List<String> sourceLines) {
     this.input = input;
@@ -234,10 +224,6 @@ public class Parser {
     Configurator.setRootLevel(level);
   }
 
-  // I don't think we want to reset error recovery mode on match. This should
-  // only be done after some explicit acknowledgement that error recovery is
-  // complete.
-
   // Do we want match to throw the exception or pass it back up? There might be
   // some scenarios where we'd want to keep going even after an error, but
   // these would be very rare. In almost all cases, we'd want to unwind the
@@ -253,35 +239,23 @@ public class Parser {
     } else {
       LOGGER.info("mis-matched " + lookahead);
       lookahead.setError();
-      // Not sure if we need this when using exceptions
-      if (!errorRecoveryMode)
-        matchError(expectedKind);
-      // Should we at least advance the input stream? If we do, then we
-      // effectively delete the bad token. Different sources say yes or no,
-      // but several seem to indicate that we should NOT consume.
-      errorRecoveryMode = true;
-      // Probably need to derive specific exception types
-      throw new RuntimeException();
-      //return lookahead;
+      var expectedKindString = reverseLookup.get(expectedKind);
+      var expectedString =
+              expectedKindString == null ? friendlyKind(expectedKind) : quote(expectedKindString);
+      var foundString =
+              kind == Token.Kind.IDENTIFIER ? quote(lookahead.getLexeme()) : quote(reverseLookup.get(kind));
+      var message = "expected " + expectedString + ", but found " + foundString;
+      var error = new SyntaxError(sourceLines, message, lookahead);
+      System.out.println(error);
+      throw new RuntimeException("mis-matched token");
     }
-  }
-
-  private void matchError (Token.Kind expectedKind) {
-    var expectedKindString = reverseLookup.get(expectedKind);
-    var expectedString =
-      expectedKindString == null ? friendlyKind(expectedKind) : quote(expectedKindString);
-    var foundString =
-      kind == Token.Kind.IDENTIFIER ? quote(lookahead.getLexeme()) : quote(reverseLookup.get(kind));
-    var message = "expected " + expectedString + ", but found " + foundString;
-    var error = new SyntaxError(sourceLines, message, lookahead);
-    System.out.println(error);
   }
 
   private String friendlyKind (Token.Kind kind) {
     return kind.toString().toLowerCase().replace("_", " ");
   }
 
-  // Makes code a bit more concise, allows override of expected message
+  // Allows custom expected message
 
   private Token match (Token.Kind expectedKind, String override) {
     if (lookahead.getKind() == expectedKind) {
@@ -293,7 +267,7 @@ public class Parser {
       LOGGER.info("mis-matched " + lookahead);
       lookahead.setError();
       // TODO: Only use single-quotes for operators, delimiters, etc., not identifiers?
-      var message = "expected " + override + ", but found '" + lookahead.getLexeme() + "'";
+      var message = "expected " + override; //+ ", but found '" + lookahead.getLexeme() + "'";
       var error = new SyntaxError(sourceLines, message, lookahead);
       System.out.println(error);
       throw new RuntimeException("mis-matched token");
@@ -481,9 +455,7 @@ public class Parser {
       node.setAsName(importAsName());
       match(SEMICOLON);
     } else {
-      // TODO: FIXUP MATCH() ***
-      var message = "expected '.', 'as', or ';', but found '" + lookahead.getLexeme() + "'";
-      match(SEMICOLON, message);
+      match(SEMICOLON, "'.', 'as', or ';'");
     }
     return node;
   }
