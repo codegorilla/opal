@@ -331,21 +331,6 @@ public class Parser {
     }
   }
 
-  private void panic (Token.Kind expectedKind1, Token.Kind expectedKind2) {
-    var expectedString =
-      quote(reverseLookup.get(expectedKind1)) + " or " +
-      quote(reverseLookup.get(expectedKind2));
-    panic(expectedString);
-  }
-
-  private void panic (Token.Kind expectedKind1, Token.Kind expectedKind2, Token.Kind expectedKind3) {
-    var expectedString =
-      quote(reverseLookup.get(expectedKind1)) + ", " +
-      quote(reverseLookup.get(expectedKind2)) + ", or " +
-      quote(reverseLookup.get(expectedKind3));
-    panic(expectedString);
-  }
-
   private void panic (String expectedString) {
     LOGGER.info("panic triggered");
     if (!errorRecoveryMode) {
@@ -1301,22 +1286,28 @@ public class Parser {
   private LocalVariableDeclarationStatement localVariableDeclarationStatement () {
     var token = confirm(kind == VAL ? VAL : VAR);
     var n = new LocalVariableDeclarationStatement(token);
+    // TODO: Need to set visibility specifier
     n.setModifiers(variableModifiers());
     n.setName(variableName());
-    if (kind != SEMICOLON) {
-      if (kind == COLON) {
-        n.setTypeSpecifier(variableTypeSpecifier());
-        if (kind == EQUAL)
-          n.setInitializer(variableInitializer());
-      } else if (kind == EQUAL) {
+    if (kind == COLON) {
+      n.setTypeSpecifier(variableTypeSpecifier());
+      if (kind == EQUAL) {
         n.setInitializer(variableInitializer());
+        match(SEMICOLON);
       } else {
-        panic(COLON, EQUAL, SEMICOLON);
+        match(SEMICOLON, "'=' or ';'");
+      }
+    } else {
+      if (kind == EQUAL) {
+        n.setInitializer(variableInitializer());
+        match(SEMICOLON);
+      } else {
+        match(SEMICOLON, "':', '=' or ';'");
       }
     }
-    match(SEMICOLON);
     return n;
   }
+
 
   private LoopStatement loopStatement () {
     var n = new LoopStatement(lookahead);
@@ -1634,7 +1625,7 @@ public class Parser {
 
   // In C++, the delete keyword is followed by a cast expression. I believe
   // this is to limit the possible kind of expressions that can be used.
-  // However, C++ has a different arrangement between the cast an unary
+  // However, C++ has a different arrangement between the cast and unary
   // expressions compared to this language. We should investigate if limiting
   // the delete expression is the reason why, and if so, adjust the grammar to
   // match.
