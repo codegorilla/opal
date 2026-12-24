@@ -29,6 +29,10 @@ private var t: int = 1 * 5;
 
 //def cos (x: float32, y: int, z: uint8) -> int32 {}
 
+def cos ([ x) -> int {}
+
+var x: int;
+
 //def cos (x: int y: int) -> int {
 //def cos (x: int, y) -> int {
 //  break;

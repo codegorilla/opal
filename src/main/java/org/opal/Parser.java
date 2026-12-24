@@ -267,7 +267,7 @@ public class Parser {
       LOGGER.info("mis-matched " + lookahead);
       lookahead.setError();
       // TODO: Only use single-quotes for operators, delimiters, etc., not identifiers?
-      var message = "expected " + override; //+ ", but found '" + lookahead.getLexeme() + "'";
+      var message = "expected " + override + ", but found '" + lookahead.getLexeme() + "'";
       var error = new SyntaxError(sourceLines, message, lookahead);
       System.out.println(error);
       throw new RuntimeException("mis-matched token");
@@ -397,8 +397,15 @@ public class Parser {
     } catch (RuntimeException except) {
       LOGGER.info(except.getMessage());
       LOGGER.info("recovery started");
+      // TODO: Inside a parameter list we might want to consider ')' to be a
+      //  sync token, but we are going to need a new exception handler further
+      //  down the stack for that. Otherwise this will just return a complete
+      //  declaration, which is incorrect.
+      // TODO: Using right brace as a sync token is good, but we need to track
+      //  nesting because we really only want to sync to a brace at the same
+      //  level that we started at.
       while (true) {
-        if (kind == SEMICOLON) {
+        if (kind == SEMICOLON || kind == Token.Kind.R_BRACE) {
           // Sync
           LOGGER.info("skipped " + lookahead);
           LOGGER.info("recovery complete");
@@ -877,21 +884,15 @@ public class Parser {
     // To do: Add in parameter modifiers as required
     var token = match(L_PARENTHESIS);
     var n = new RoutineParameters(token);
-    if (kind != R_PARENTHESIS) {
-      if (kind == Token.Kind.IDENTIFIER) {
+    // TODO: Need to account for keywords in front of identifiers
+    if (kind == Token.Kind.IDENTIFIER) {
+      n.addParameter(routineParameter());
+      while (kind == COMMA) {
+        confirm(COMMA);
         n.addParameter(routineParameter());
-        while (kind != R_PARENTHESIS) {
-          match(COMMA);
-          if (kind == Token.Kind.IDENTIFIER)
-            n.addParameter(routineParameter());
-          else
-            panic("parameter name or ')'");
-        }
-      } else {
-        panic("parameter name or ')'");
       }
     }
-    match(R_PARENTHESIS);
+    match(R_PARENTHESIS, "parameter modifier, parameter name, or ')'");
     return n;
   }
 
