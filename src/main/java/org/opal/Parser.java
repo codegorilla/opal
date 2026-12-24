@@ -878,22 +878,51 @@ public class Parser {
     return n;
   }
 
-  // To do: Need to work on error recovery here
+  // TODO: Need to work on error recovery here. We can't just do try/catch on
+  //  the right parenthesis match because there could be a syntax error in one
+  //  of the parameters. In that case, we still want recovery to sync on the
+  //  closing parenthesis.
 
   private RoutineParameters routineParameters () {
     // To do: Add in parameter modifiers as required
+    // TODO: Does this need to be inside the try/catch?
     var token = match(L_PARENTHESIS);
-    var n = new RoutineParameters(token);
+    var node = new RoutineParameters(token);
     // TODO: Need to account for keywords in front of identifiers
-    if (kind == Token.Kind.IDENTIFIER) {
-      n.addParameter(routineParameter());
-      while (kind == COMMA) {
-        confirm(COMMA);
-        n.addParameter(routineParameter());
+    try {
+      if (kind == Token.Kind.IDENTIFIER) {
+        node.addParameter(routineParameter());
+        while (kind == COMMA) {
+          confirm(COMMA);
+          node.addParameter(routineParameter());
+        }
+      }
+      match(R_PARENTHESIS, "parameter modifier, parameter name, or ')'");
+    } catch (Exception except) {
+      LOGGER.info(except.getMessage());
+      LOGGER.info("recovery started");
+      while (true) {
+        if (kind == Token.Kind.R_PARENTHESIS) {
+          // Sync
+          LOGGER.info("skipped " + lookahead);
+          LOGGER.info("recovery complete");
+          consume();
+          // Might need to mark this as being an error
+          return node;
+        } else if (kind == PACKAGE || kind == IMPORT || kind == USE || kind == CLASS || kind == DEF || kind == VAR) {
+          // Retry (propagate?)
+          throw new RuntimeException(except.getMessage());
+        } else if (kind == Token.Kind.EOF) {
+          // Hit end-of-file
+          return node;
+        } else {
+          // Skip
+          LOGGER.info("skipped " + lookahead);
+          consume();
+        }
       }
     }
-    match(R_PARENTHESIS, "parameter modifier, parameter name, or ')'");
-    return n;
+    return node;
   }
 
   // Routine parameters are for all intents and purposes local variables
